@@ -1,4 +1,4 @@
-# Task runner for lemonfiber/plugin-homepage. `just` with no argument lists these.
+# Task runner for lemonfiber-plugins/homepage. `just` with no argument lists these.
 default:
     @just --list
 
