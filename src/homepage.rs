@@ -6,7 +6,11 @@
 //! before anything is written. The panel list each write came from is kept beside the
 //! files, and a file that is neither the one last written nor the one the plugin ships
 //! is someone's own: it is named in the refusal and never written over.
+//!
+//! Homepage builds its page from those files when it is told to, so it is told once they
+//! are written and whenever it started again since.
 
+pub mod building;
 pub mod files;
 
 use std::path::{Path, PathBuf};
@@ -16,7 +20,9 @@ use lemonfiber_adapter_kit::endpoint::Endpoint;
 use lemonfiber_adapter_kit::shared::{Shared, SharedName, Unshared};
 use lemonfiber_ports::http::{Method, Request};
 use lemonfiber_ports::service::{Failure, Panels, Showing};
+use tokio::sync::Mutex;
 
+use self::building::Built;
 use self::files::{Refused, SERVICES, WIDGETS};
 
 /// What a failure names Homepage as.
@@ -42,6 +48,7 @@ const SHIPPED_WIDGETS: &str = include_str!("../config/homepage/widgets.yaml");
 pub struct Homepage {
     directory: PathBuf,
     serving: Endpoint,
+    built: Mutex<Built>,
 }
 
 impl Homepage {
@@ -52,6 +59,7 @@ impl Homepage {
         Self {
             directory: directory.to_path_buf(),
             serving,
+            built: Mutex::default(),
         }
     }
 
@@ -131,6 +139,21 @@ impl Homepage {
         }
         Ok(None)
     }
+
+    /// The panel list the files hold, or none of lemonfiber's where nothing was written.
+    async fn held(&self) -> Result<Panels, Failure> {
+        let written = self.written().await?;
+        if let Some(file) = self.edited(written.as_ref()).await? {
+            return Err(refused(&format!(
+                "{file} was changed by hand, so what it shows is not lemonfiber's"
+            )));
+        }
+        Ok(written.unwrap_or(Panels {
+            groups: Vec::new(),
+            widgets: Vec::new(),
+            hosts: Vec::new(),
+        }))
+    }
 }
 
 /// A plain `GET` of its front page, which Homepage answers once it serves.
@@ -159,25 +182,19 @@ impl Showing for Homepage {
         self.put(WRITTEN, record).await?;
         self.put(SERVICES, rendered.services).await?;
         self.put(WIDGETS, rendered.widgets).await?;
-        if &self.panels().await? == panels {
-            Ok(())
-        } else {
-            Err(refused("the panel list written reads back as another"))
+        if &self.held().await? != panels {
+            return Err(refused("the panel list written reads back as another"));
         }
+        self.rebuilt_in_time().await.ok();
+        Ok(())
     }
 
     async fn panels(&self) -> Result<Panels, Failure> {
-        let written = self.written().await?;
-        if let Some(file) = self.edited(written.as_ref()).await? {
-            return Err(refused(&format!(
-                "{file} was changed by hand, so what it shows is not lemonfiber's"
-            )));
+        let held = self.held().await?;
+        match self.rebuilt_in_time().await {
+            Ok(()) | Err(Failure::Unavailable { .. }) => Ok(held),
+            Err(why) => Err(why),
         }
-        Ok(written.unwrap_or(Panels {
-            groups: Vec::new(),
-            widgets: Vec::new(),
-            hosts: Vec::new(),
-        }))
     }
 }
 

@@ -32,16 +32,18 @@ async fn serve(settings: &Settings) -> Result<(), String> {
         return Err("the plugin's key is empty".to_owned());
     }
     let web = Web::new().map_err(|why| format!("no client could be built: {why}"))?;
-    let homepage = Homepage::at(
+    let homepage = Arc::new(Homepage::at(
         std::path::Path::new(&settings.upstream),
         Endpoint::new(Arc::new(web), homepage_adapter::adapter::SERVING, SERVICE),
-    );
+    ));
     let listener = tokio::net::TcpListener::bind(&settings.listen)
         .await
         .map_err(|why| format!("{} could not be listened on: {why}", settings.listen))?;
     eprintln!("homepage-adapter: answering on {}", settings.listen);
+    let kept = Arc::clone(&homepage);
+    tokio::spawn(async move { kept.kept_built().await });
     lemonfiber_adapter_kit::serving(
-        homepage_adapter::adapter::kit(key, Arc::new(homepage)),
+        homepage_adapter::adapter::kit(key, homepage),
         listener,
         stopped(),
     )

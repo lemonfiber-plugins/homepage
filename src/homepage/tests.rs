@@ -10,7 +10,7 @@ use super::{Homepage, HEALTH, SERVICE, SHIPPED_SERVICES, SHIPPED_WIDGETS, WRITTE
 use crate::adapter::SERVING;
 
 /// A configuration directory of its own, removed when dropped.
-struct Directory(PathBuf);
+pub(crate) struct Directory(pub(crate) PathBuf);
 
 impl Directory {
     fn new(name: &str) -> Self {
@@ -20,7 +20,7 @@ impl Directory {
         Self(path)
     }
 
-    fn shipped(name: &str) -> Self {
+    pub(crate) fn shipped(name: &str) -> Self {
         let directory = Self::new(name);
         let _ = std::fs::write(directory.0.join(SERVICES), SHIPPED_SERVICES);
         let _ = std::fs::write(directory.0.join(WIDGETS), SHIPPED_WIDGETS);
@@ -38,7 +38,7 @@ impl Drop for Directory {
     }
 }
 
-fn panels() -> Panels {
+pub(crate) fn panels() -> Panels {
     Panels {
         groups: vec![Group {
             name: "Watch".to_owned(),
