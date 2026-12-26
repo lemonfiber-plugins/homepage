@@ -52,3 +52,23 @@ fn the_adapter_names_the_image_of_the_homepage_it_fronts() {
     assert_eq!(fronted, vec![homepage_adapter::adapter::DIGEST.to_owned()]);
     assert_eq!(named, fronted);
 }
+
+#[test]
+fn homepage_is_held_inside_the_stack_and_says_it_reaches_nothing() {
+    let manifest: Table = manifest().parse().unwrap_or_default();
+    let homepage = manifest
+        .get("service")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .find(|service| service.get("id").and_then(Value::as_str) == Some("homepage"));
+    let held = homepage
+        .and_then(|service| service.get("network"))
+        .and_then(|network| network.get("internal"))
+        .and_then(Value::as_bool);
+    let reaches = homepage
+        .and_then(|service| service.get("reaches"))
+        .and_then(Value::as_str);
+    assert_eq!(held, Some(true));
+    assert_eq!(reaches, Some(""));
+}

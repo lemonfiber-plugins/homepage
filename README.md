@@ -18,6 +18,15 @@ The manifest runs that adapter beside Homepage: it writes the groups and widgets
 the core hands it into the files Homepage reads, in Homepage's configuration
 directory, which it shares. The catalogue's pin moves by a reviewed pull request.
 
+## What it reaches
+
+A fence holds Homepage's server to the stack's own networks: it asks the services it
+shows whether they are up, and nothing else, so its page says nothing of a newer
+Homepage. A widget or a check added by hand that names an address outside the stack,
+such as the weather or another machine on the home network, is refused and shows an
+error. A link opens as before, since the browser follows it. That browser fetches the
+icons on the page from `cdn.jsdelivr.net`.
+
 ## What is here
 
 | Path | What it is |

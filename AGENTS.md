@@ -58,6 +58,15 @@ says how the catalogue pins this repository and how lemonfiber carries it.
   name (`metadata`, `instance-data`, `kubernetes`) even where `hosts` names one. What is written is the parsed address; a
   status page is an origin, `scheme://host[:port]`, and its name is lowercase
   letters, digits and `-`, so the address read from it names no other path.
+- **Homepage's server is held inside the stack** by `network = { internal = true }`
+  (`ARCH-R435`): it runs inside a fence that answers for the names of the stack's
+  services alone and refuses every other. The pinned release asks `api.github.com`
+  for its releases while it serves the page it was built with, which reads no setting,
+  so `hideVersion` and `disableUpdateCheck` do not stop it. `lemonfiber plugin record`
+  fails on any host Homepage asks as it starts or answers a proof.
+- **`UV_THREADPOOL_SIZE` keeps a refused name from holding up the page.** The image's
+  C library waits five seconds on a refused question, and Node looks names up on four
+  threads by default, so a few refused names delay the check of every service that is up.
 - **A file changed by hand is never written over.** One that is neither the file
   last written nor the one this plugin ships is named in the refusal.
 - **The core's crates move with the train.** The `rev` in `Cargo.toml` is the
