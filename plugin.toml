@@ -21,8 +21,8 @@ bind        = "lan"
 health      = { kind = "http", path = "/", timeout_s = 60 }
 criticality = "enhancing"
 memory_mib  = 150
-reaches     = ""
-asks_for    = "Nothing beyond this machine. It reads the other services' own APIs over the stack's internal network to draw their status."
+reaches     = "api.github.com for the list of Homepage's releases, when somebody opens the page while Homepage still serves the one built into its image, as it does from the time its container is created until it builds the page again from its settings, at most once every five minutes; the request names Homepage and nothing of yours or of your services, and GitHub sees the address it comes from; and any address outside the stack you add a widget or a check for yourself"
+asks_for    = "Asks the services on the page whether they are up, over the stack's internal network. It also reads which Homepage is the newest, and the page then says an update is available."
 config_path = "/app/config"
 user_mode   = "puid-env"
 replaces    = "homepage"

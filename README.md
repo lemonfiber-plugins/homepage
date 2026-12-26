@@ -18,6 +18,16 @@ The manifest runs that adapter beside Homepage: it writes the groups and widgets
 the core hands it into the files Homepage reads, in Homepage's configuration
 directory, which it shares. The catalogue's pin moves by a reviewed pull request.
 
+## What it asks outside the stack
+
+Homepage's server asks `api.github.com` for the list of Homepage's releases when
+somebody opens the page built into its image. It serves that page from the time its
+container is created until it builds the page again from `settings.yaml`, whose
+`hideVersion` leaves the question out. It asks at most once every five minutes. The
+request is a plain `GET` with the user agent `homepage`; it carries nothing of the
+household or its services, and GitHub sees the address it comes from. Where the answer
+names a newer release, the page says an update is available.
+
 ## What is here
 
 | Path | What it is |
