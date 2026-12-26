@@ -46,7 +46,9 @@ says how the catalogue pins this repository and how lemonfiber carries it.
   plain, which Homepage could plant there, is refused by name or replaced and
   never written through.
 - **Every value is held to its grammar before anything is written**: an address
-  is `http` or `https`, an icon a plain name or such an address, and text carries
+  is `http` or `https`, an icon a plain name or such an address, drawn only where it is
+  the name of a PNG, from where lemonfiber mounts Homepage's pictures, so no browser asks
+  another host for one (`ARCH-R993`), and text carries
   no control character and nothing Homepage expands (`{{`, `$`).
 - **Every address Homepage's server asks is a service on the stack's network.** An
   entry's check (`siteMonitor`) and a status page's address are asked by Homepage's
@@ -64,6 +66,8 @@ says how the catalogue pins this repository and how lemonfiber carries it.
   holds. Its API answers `400` to any host `HOMEPAGE_ALLOWED_HOSTS` does not name but its
   own loopback names, so it is asked as `localhost:3000`. A refused rebuild leaves what was
   written, goes to the adapter's log, and is what the next read of the panels answers.
+- **A change to what the adapter writes keeps the form before it in `earlier`**, so that a
+  file a household already holds is known for lemonfiber's own and written again.
 - **A file changed by hand is never written over.** One that is neither the file
   last written nor the one this plugin ships is named in the refusal.
 - **The core's crates move with the train.** The `rev` in `Cargo.toml` is the

@@ -111,6 +111,31 @@ impl Homepage {
             .transpose()
     }
 
+    /// Write lemonfiber's own services file again where it is held in the form lemonfiber
+    /// wrote before Homepage's pictures were the stack's, which has a browser ask another
+    /// host for each. Any other file is left as it is.
+    ///
+    /// # Errors
+    ///
+    /// [`Failure`] where Homepage's configuration directory cannot be read or written.
+    pub async fn brought_over(&self) -> Result<(), Failure> {
+        let Some(held) = self.read(SERVICES).await? else {
+            return Ok(());
+        };
+        if held == files::earlier_shipped(SHIPPED_SERVICES) {
+            return self.put(SERVICES, SHIPPED_SERVICES.to_owned()).await;
+        }
+        let Some(written) = self.written().await? else {
+            return Ok(());
+        };
+        let earlier = files::earlier(&written).map_err(|why| refused(&said(&why)))?;
+        if held == earlier {
+            let rendered = files::rendered(&written).map_err(|why| refused(&said(&why)))?;
+            return self.put(SERVICES, rendered.services).await;
+        }
+        Ok(())
+    }
+
     /// The first file that is someone's own: neither the one last written from
     /// `written`, nor the one the plugin ships, nor absent.
     async fn edited(&self, written: Option<&Panels>) -> Result<Option<&'static str>, Failure> {

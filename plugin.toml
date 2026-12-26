@@ -24,6 +24,7 @@ memory_mib  = 150
 reaches     = "api.github.com for the list of Homepage's releases, when somebody opens the page in the seconds after Homepage's container is created and before the adapter beside it has the page built from your settings, or at any time once you take hideVersion out of settings.yaml, at most once every five minutes; the request names Homepage and nothing of yours or of your services, and GitHub sees the address it comes from; and any address outside the stack you add a widget or a check for yourself"
 asks_for    = "Asks the services on the page whether they are up, over the stack's internal network. Where it reads which Homepage is the newest, the page says an update is available."
 config_path = "/app/config"
+pictures    = "/app/public/icons"
 user_mode   = "puid-env"
 replaces    = "homepage"
 

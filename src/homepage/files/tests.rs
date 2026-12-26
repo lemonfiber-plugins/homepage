@@ -1,7 +1,7 @@
 use lemonfiber_ports::service::{Entry, EntryWidget, Group, PageWidget, Panels};
 use serde_json::{json, Value};
 
-use super::{rendered, Refused, Rendered};
+use super::{earlier, rendered, Refused, Rendered};
 
 fn entry() -> Entry {
     Entry {
@@ -65,7 +65,7 @@ fn every_entry_and_widget_is_written_as_homepage_reads_it() {
     assert_eq!(
         read(&written.services),
         json!([{ "Watch": [{ "Jellyfin": {
-            "icon": "jellyfin.png",
+            "icon": "/icons/jellyfin.png",
             "href": "http://192.0.2.10:8096",
             "description": "Watch your library",
             "siteMonitor": "http://door:8096/health",
@@ -152,6 +152,34 @@ fn an_icon_is_a_plain_name_or_an_address() {
         assert_eq!(
             rendered(&panels(iconned)),
             Err(Refused::Icon(bad.to_owned()))
+        );
+    }
+}
+
+#[test]
+fn only_a_picture_homepage_serves_is_drawn_and_nothing_another_host_is_asked_for() {
+    for (asked, drawn) in [
+        ("sonarr.png", Some("/icons/sonarr.png")),
+        ("komga.own.png", Some("/icons/komga.own.png")),
+        ("sh-sonarr.png", Some("/icons/sh-sonarr.png")),
+        ("radarr.svg", None),
+        ("lidarr.webp", None),
+        ("mdi-television", None),
+        ("si-github", None),
+        ("sonarr", None),
+        ("https://icons.example/a.png", None),
+    ] {
+        let mut iconned = entry();
+        iconned.icon = asked.to_owned();
+        let shown = panels(iconned);
+        let icon = |file: &str| read(file).pointer("/0/Watch/0/Jellyfin/icon").cloned();
+
+        let now = rendered(&shown).unwrap_or_else(|_| none());
+        assert_eq!(icon(&now.services), drawn.map(|at| json!(at)), "{asked}");
+        assert_eq!(
+            icon(&earlier(&shown).unwrap_or_default()),
+            Some(json!(asked)),
+            "{asked}"
         );
     }
 }

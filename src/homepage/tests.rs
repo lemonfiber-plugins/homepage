@@ -5,7 +5,7 @@ use lemonfiber_adapter_kit::endpoint::Endpoint;
 use lemonfiber_ports::http::{Http, Request, Response, Unreachable};
 use lemonfiber_ports::service::{Entry, Failure, Group, PageWidget, Panels, Showing};
 
-use super::files::{SERVICES, WIDGETS};
+use super::files::{earlier, earlier_shipped, SERVICES, WIDGETS};
 use super::{Homepage, HEALTH, SERVICE, SHIPPED_SERVICES, SHIPPED_WIDGETS, WRITTEN};
 use crate::adapter::SERVING;
 
@@ -141,6 +141,56 @@ async fn a_file_changed_by_hand_is_left_as_it_is_and_named() {
         homepage.panels().await,
         Err(Failure::Refused { .. })
     ));
+}
+
+#[tokio::test]
+async fn the_services_shipped_in_the_earlier_form_are_written_in_the_present_one() {
+    let directory = Directory::shipped("earlier-shipped");
+    let before = earlier_shipped(SHIPPED_SERVICES);
+    assert!(before.contains("icon: jellyfin.png") && before.contains("icon: overseerr.png"));
+    assert!(before.contains("icon: calibre-web.png"));
+    assert!(before.contains("icon: mdi-book-open-variant"));
+    assert!(!before.contains("/icons/"));
+    let _ = std::fs::write(directory.0.join(SERVICES), before);
+
+    assert!(homepage(&directory.0).brought_over().await.is_ok());
+
+    assert_eq!(directory.file(SERVICES), SHIPPED_SERVICES);
+}
+
+#[tokio::test]
+async fn services_written_in_the_earlier_form_are_written_in_the_present_one() {
+    let directory = Directory::shipped("earlier-applied");
+    let homepage = homepage(&directory.0);
+    assert!(homepage.apply(&panels()).await.is_ok());
+    let written = directory.file(SERVICES);
+    let before = earlier(&panels()).unwrap_or_default();
+    assert!(!before.is_empty());
+    assert_ne!(before, written);
+    let _ = std::fs::write(directory.0.join(SERVICES), before);
+    assert!(matches!(
+        homepage.panels().await,
+        Err(Failure::Refused { .. })
+    ));
+
+    assert!(homepage.brought_over().await.is_ok());
+
+    assert_eq!(directory.file(SERVICES), written);
+    assert_eq!(homepage.panels().await.ok(), Some(panels()));
+}
+
+#[tokio::test]
+async fn any_other_services_file_is_left_as_it_is_and_an_absent_one_absent() {
+    let directory = Directory::new("earlier-others");
+    let homepage = homepage(&directory.0);
+    assert!(homepage.brought_over().await.is_ok());
+    assert!(!directory.0.join(SERVICES).exists());
+
+    for other in [SHIPPED_SERVICES, "- Mine: []\n"] {
+        let _ = std::fs::write(directory.0.join(SERVICES), other);
+        assert!(homepage.brought_over().await.is_ok());
+        assert_eq!(directory.file(SERVICES), other);
+    }
 }
 
 #[tokio::test]
