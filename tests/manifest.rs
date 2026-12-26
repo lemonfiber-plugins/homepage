@@ -52,3 +52,25 @@ fn the_adapter_names_the_image_of_the_homepage_it_fronts() {
     assert_eq!(fronted, vec![homepage_adapter::adapter::DIGEST.to_owned()]);
     assert_eq!(named, fronted);
 }
+
+#[test]
+fn homepage_is_asked_at_the_port_the_manifest_says_it_listens_on() {
+    let manifest: Table = manifest().parse().unwrap_or_default();
+    let port = manifest
+        .get("service")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .find(|service| service.get("id").and_then(Value::as_str) == Some("homepage"))
+        .and_then(|service| service.get("port"))
+        .and_then(Value::as_integer)
+        .unwrap_or_default();
+    assert_eq!(
+        homepage_adapter::adapter::SERVING,
+        format!("http://homepage:{port}")
+    );
+    assert_eq!(
+        homepage_adapter::adapter::ANSWERED_AS,
+        format!("localhost:{port}")
+    );
+}

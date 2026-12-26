@@ -20,13 +20,15 @@ directory, which it shares. The catalogue's pin moves by a reviewed pull request
 
 ## What it asks outside the stack
 
-Homepage's server asks `api.github.com` for the list of Homepage's releases when
-somebody opens the page built into its image. It serves that page from the time its
-container is created until it builds the page again from `settings.yaml`, whose
-`hideVersion` leaves the question out. It asks at most once every five minutes. The
-request is a plain `GET` with the user agent `homepage`; it carries nothing of the
-household or its services, and GitHub sees the address it comes from. Where the answer
-names a newer release, the page says an update is available.
+Homepage's image holds a page built with no settings, which asks for the newest
+Homepage. The adapter has Homepage build the page again from the files here within
+seconds of its start, and `hideVersion` in `settings.yaml` leaves the question out of
+that one. So Homepage's server asks `api.github.com` for the list of Homepage's releases
+only when somebody opens the page before then, or once `hideVersion` is taken out, at
+most once every five minutes. The request is a plain `GET` with the user agent
+`homepage`; it carries nothing of the household or its services, and GitHub sees the
+address it comes from. Where the answer names a newer release, the page says an update is
+available.
 
 ## What is here
 

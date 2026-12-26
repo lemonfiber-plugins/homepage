@@ -15,6 +15,10 @@ pub const ADDRESS: &str = "/homepage";
 /// Where Homepage answers HTTP, by its service id and the port it listens on.
 pub const SERVING: &str = "http://homepage:3000";
 
+/// The host Homepage's API is asked under: its own loopback name at the port it listens
+/// on, which it answers whatever `HOMEPAGE_ALLOWED_HOSTS` holds, as it does no service id.
+pub const ANSWERED_AS: &str = "localhost:3000";
+
 /// The upstream this adapter fronts, as its project names itself.
 pub const UPSTREAM: &str = "Homepage";
 

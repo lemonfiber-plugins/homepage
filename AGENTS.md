@@ -58,6 +58,12 @@ says how the catalogue pins this repository and how lemonfiber carries it.
   name (`metadata`, `instance-data`, `kubernetes`) even where `hosts` names one. What is written is the parsed address; a
   status page is an origin, `scheme://host[:port]`, and its name is lowercase
   letters, digits and `-`, so the address read from it names no other path.
+- **Homepage's page is built again by the adapter**, once it writes the files and
+  whenever Homepage's `/api/hash`, which covers its files and its start, differs from the
+  one last built at. Until then a browser Homepage has not met is shown the page its image
+  holds. Its API answers `400` to any host `HOMEPAGE_ALLOWED_HOSTS` does not name but its
+  own loopback names, so it is asked as `localhost:3000`. A refused rebuild leaves what was
+  written, goes to the adapter's log, and is what the next read of the panels answers.
 - **A file changed by hand is never written over.** One that is neither the file
   last written nor the one this plugin ships is named in the refusal.
 - **The core's crates move with the train.** The `rev` in `Cargo.toml` is the
