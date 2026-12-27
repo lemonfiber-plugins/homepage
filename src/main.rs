@@ -36,6 +36,9 @@ async fn serve(settings: &Settings) -> Result<(), String> {
         std::path::Path::new(&settings.upstream),
         Endpoint::new(Arc::new(web), homepage_adapter::adapter::SERVING, SERVICE),
     ));
+    if let Err(why) = homepage.brought_over().await {
+        eprintln!("homepage-adapter: Homepage's services were left as they are: {why}");
+    }
     let listener = tokio::net::TcpListener::bind(&settings.listen)
         .await
         .map_err(|why| format!("{} could not be listened on: {why}", settings.listen))?;

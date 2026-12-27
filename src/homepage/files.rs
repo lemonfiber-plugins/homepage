@@ -7,9 +7,11 @@
 //! single label and never a name a container's hosts file holds, a container's id or a
 //! metadata or cluster name, and it is written as it parses; a status page is such a service's
 //! origin, and its name lowercase letters, digits and `-`; an icon is a name of letters,
-//! digits, `.`, `_` and `-`, or such an address; every other value is text with no
-//! control character and nothing Homepage expands from its environment. Each file is
-//! JSON that serde quotes, so no value can carry structure of its own.
+//! digits, `.`, `_` and `-`, or such an address, and only the name of a PNG is drawn, from
+//! where lemonfiber puts Homepage's pictures, so the page asks no other host for one; every
+//! other value is text with no control character and nothing Homepage expands from its
+//! environment. Each file is JSON that serde quotes, so no value can carry structure of its
+//! own.
 
 use std::collections::BTreeMap;
 
@@ -27,6 +29,20 @@ const SEARCH_TARGET: &str = "_blank";
 
 /// The search provider Homepage sends to an address it is given.
 const SEARCH_PROVIDER: &str = "custom";
+
+/// Where Homepage serves its pictures, which lemonfiber mounts in its container.
+const PICTURES: &str = "/icons/";
+
+/// What the name of a picture ends with.
+const PICTURE: &str = ".png";
+
+/// Each picture the services file the plugin ships shows, to the icon it named there before
+/// its pictures were the stack's, where that is not the picture's own name.
+const SHIPPED_BEFORE: [(&str, &str); 3] = [
+    ("seerr.png", "overseerr.png"),
+    ("generic.png", "calibre-web.png"),
+    ("bindery.png", "mdi-book-open-variant"),
+];
 
 /// The longest value written.
 const LONGEST: usize = 2048;
@@ -83,6 +99,38 @@ pub struct Rendered {
 ///
 /// [`Refused`] naming the first value that is not of its grammar.
 pub fn rendered(panels: &Panels) -> Result<Rendered, Refused> {
+    let widgets = panels
+        .widgets
+        .iter()
+        .map(widget)
+        .collect::<Result<Vec<_>, Refused>>()?;
+    Ok(Rendered {
+        services: services(panels, picture)?,
+        widgets: written(&widgets),
+    })
+}
+
+/// The services file lemonfiber wrote for `panels` before its pictures were the stack's.
+pub(super) fn earlier(panels: &Panels) -> Result<String, Refused> {
+    services(panels, |value| icon(value).map(Some))
+}
+
+/// The services file `shipped` as the plugin shipped it before its pictures were the
+/// stack's.
+pub(super) fn earlier_shipped(shipped: &str) -> String {
+    SHIPPED_BEFORE
+        .iter()
+        .fold(shipped.to_owned(), |file, (picture, icon)| {
+            file.replace(&format!("{PICTURES}{picture}"), icon)
+        })
+        .replace(PICTURES, "")
+}
+
+/// How an entry's icon is written in the file: none where it is left out.
+type Drawing = fn(&str) -> Result<Option<String>, Refused>;
+
+/// The services file for `panels`, each icon written as `drawing` has it.
+fn services(panels: &Panels, drawing: Drawing) -> Result<String, Refused> {
     let services = panels
         .groups
         .iter()
@@ -93,29 +141,22 @@ pub fn rendered(panels: &Panels) -> Result<Rendered, Refused> {
                 .map(|entry| {
                     Ok(BTreeMap::from([(
                         text(&entry.name)?,
-                        service(entry, &panels.hosts)?,
+                        service(entry, &panels.hosts, drawing)?,
                     )]))
                 })
                 .collect::<Result<Vec<_>, Refused>>()?;
             Ok(BTreeMap::from([(text(&group.name)?, entries)]))
         })
         .collect::<Result<Vec<_>, Refused>>()?;
-    let widgets = panels
-        .widgets
-        .iter()
-        .map(widget)
-        .collect::<Result<Vec<_>, Refused>>()?;
-    Ok(Rendered {
-        services: written(&services),
-        widgets: written(&widgets),
-    })
+    Ok(written(&services))
 }
 
 /// One entry as Homepage reads it.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 struct Service {
-    icon: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    icon: Option<String>,
     href: String,
     description: String,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -150,11 +191,11 @@ enum Widget {
     },
 }
 
-/// One entry as Homepage reads it, every value held to its grammar and every address its
-/// server asks to `hosts`.
-fn service(entry: &Entry, hosts: &[String]) -> Result<Service, Refused> {
+/// One entry as Homepage reads it, its icon written as `drawing` has it, every value held to
+/// its grammar and every address its server asks to `hosts`.
+fn service(entry: &Entry, hosts: &[String], drawing: Drawing) -> Result<Service, Refused> {
     Ok(Service {
-        icon: icon(&entry.icon)?,
+        icon: drawing(&entry.icon)?,
         href: address(&entry.link)?,
         description: text(&entry.description)?,
         site_monitor: entry
@@ -317,6 +358,16 @@ fn icon(value: &str) -> Result<String, Refused> {
     } else {
         address(value).map_err(|_| Refused::Icon(value.to_owned()))
     }
+}
+
+/// Where Homepage serves the picture `value` names; none for any other name and for an
+/// address, which a browser would ask another host for.
+fn picture(value: &str) -> Result<Option<String>, Refused> {
+    icon(value).map(|icon| {
+        Some(icon)
+            .filter(|icon| !icon.contains('/') && icon.ends_with(PICTURE))
+            .map(|icon| format!("{PICTURES}{icon}"))
+    })
 }
 
 /// `value`, where it holds no control character and nothing Homepage expands.

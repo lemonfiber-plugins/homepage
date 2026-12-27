@@ -111,13 +111,38 @@ impl Homepage {
             .transpose()
     }
 
+    /// Write lemonfiber's own services file again where it is held in the form lemonfiber
+    /// wrote before Homepage's pictures were the stack's, which has a browser ask another
+    /// host for each. Any other file is left as it is.
+    ///
+    /// # Errors
+    ///
+    /// [`Failure`] where Homepage's configuration directory cannot be read or written.
+    pub async fn brought_over(&self) -> Result<(), Failure> {
+        let Some(held) = self.read(SERVICES).await? else {
+            return Ok(());
+        };
+        if held == files::earlier_shipped(SHIPPED_SERVICES) {
+            return self.put(SERVICES, SHIPPED_SERVICES.to_owned()).await;
+        }
+        let Some(written) = self.written().await? else {
+            return Ok(());
+        };
+        let earlier = files::earlier(&written).map_err(uncarried)?;
+        if held == earlier {
+            let rendered = files::rendered(&written).map_err(uncarried)?;
+            return self.put(SERVICES, rendered.services).await;
+        }
+        Ok(())
+    }
+
     /// The first file that is someone's own: neither the one last written from
     /// `written`, nor the one the plugin ships, nor absent.
     async fn edited(&self, written: Option<&Panels>) -> Result<Option<&'static str>, Failure> {
         let expected = written
             .map(files::rendered)
             .transpose()
-            .map_err(|why| refused(&said(&why)))?;
+            .map_err(uncarried)?;
         for (file, shipped, ours) in [
             (
                 SERVICES,
@@ -171,7 +196,7 @@ fn asked(serving: &Endpoint) -> Request {
 #[async_trait]
 impl Showing for Homepage {
     async fn apply(&self, panels: &Panels) -> Result<(), Failure> {
-        let rendered = files::rendered(panels).map_err(|why| refused(&said(&why)))?;
+        let rendered = files::rendered(panels).map_err(uncarried)?;
         let written = self.written().await?;
         if let Some(file) = self.edited(written.as_ref()).await? {
             return Err(refused(&format!(
@@ -198,9 +223,9 @@ impl Showing for Homepage {
     }
 }
 
-/// What a refusal of the panel list says.
-fn said(why: &Refused) -> String {
-    match why {
+/// A panel list holding what no file could carry, refused naming it.
+fn uncarried(why: Refused) -> Failure {
+    refused(&match why {
         Refused::Address(value) => format!(
             "{value:?} is not an http or https address, or carries a part its place does not"
         ),
@@ -211,7 +236,7 @@ fn said(why: &Refused) -> String {
         Refused::Text(value) => {
             format!("{value:?} holds what Homepage would expand or a character no label carries")
         }
-    }
+    })
 }
 
 /// A refusal saying `detail`.
