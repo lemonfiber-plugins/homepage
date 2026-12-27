@@ -128,9 +128,9 @@ impl Homepage {
         let Some(written) = self.written().await? else {
             return Ok(());
         };
-        let earlier = files::earlier(&written).map_err(|why| refused(&said(&why)))?;
+        let earlier = files::earlier(&written).map_err(uncarried)?;
         if held == earlier {
-            let rendered = files::rendered(&written).map_err(|why| refused(&said(&why)))?;
+            let rendered = files::rendered(&written).map_err(uncarried)?;
             return self.put(SERVICES, rendered.services).await;
         }
         Ok(())
@@ -142,7 +142,7 @@ impl Homepage {
         let expected = written
             .map(files::rendered)
             .transpose()
-            .map_err(|why| refused(&said(&why)))?;
+            .map_err(uncarried)?;
         for (file, shipped, ours) in [
             (
                 SERVICES,
@@ -196,7 +196,7 @@ fn asked(serving: &Endpoint) -> Request {
 #[async_trait]
 impl Showing for Homepage {
     async fn apply(&self, panels: &Panels) -> Result<(), Failure> {
-        let rendered = files::rendered(panels).map_err(|why| refused(&said(&why)))?;
+        let rendered = files::rendered(panels).map_err(uncarried)?;
         let written = self.written().await?;
         if let Some(file) = self.edited(written.as_ref()).await? {
             return Err(refused(&format!(
@@ -223,9 +223,9 @@ impl Showing for Homepage {
     }
 }
 
-/// What a refusal of the panel list says.
-fn said(why: &Refused) -> String {
-    match why {
+/// A panel list holding what no file could carry, refused naming it.
+fn uncarried(why: Refused) -> Failure {
+    refused(&match why {
         Refused::Address(value) => format!(
             "{value:?} is not an http or https address, or carries a part its place does not"
         ),
@@ -236,7 +236,7 @@ fn said(why: &Refused) -> String {
         Refused::Text(value) => {
             format!("{value:?} holds what Homepage would expand or a character no label carries")
         }
-    }
+    })
 }
 
 /// A refusal saying `detail`.
