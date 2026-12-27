@@ -9,8 +9,9 @@
 //! origin, and its name lowercase letters, digits and `-`; an icon is a name of letters,
 //! digits, `.`, `_` and `-`, or such an address, and only the name of a PNG is drawn, from
 //! where lemonfiber puts Homepage's pictures, so the page asks no other host for one; every
-//! other value is text with no control character and nothing Homepage expands from its environment. Each file is
-//! JSON that serde quotes, so no value can carry structure of its own.
+//! other value is text with no control character and nothing Homepage expands from its
+//! environment. Each file is JSON that serde quotes, so no value can carry structure of its
+//! own.
 
 use std::collections::BTreeMap;
 

@@ -194,6 +194,19 @@ async fn any_other_services_file_is_left_as_it_is_and_an_absent_one_absent() {
 }
 
 #[tokio::test]
+async fn services_edited_by_hand_after_lemonfiber_wrote_them_are_left_as_they_are() {
+    let directory = Directory::shipped("earlier-edited");
+    let homepage = homepage(&directory.0);
+    assert!(homepage.apply(&panels()).await.is_ok());
+    let edited = format!("{}# mine\n", earlier(&panels()).unwrap_or_default());
+    let _ = std::fs::write(directory.0.join(SERVICES), &edited);
+
+    assert!(homepage.brought_over().await.is_ok());
+
+    assert_eq!(directory.file(SERVICES), edited);
+}
+
+#[tokio::test]
 async fn a_file_that_was_never_lemonfibers_is_never_written_over() {
     let directory = Directory::new("someones");
     let own = "- Mine: []\n";
