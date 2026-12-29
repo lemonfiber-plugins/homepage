@@ -1,6 +1,6 @@
 [package]
 name = "homepage-adapter"
-version = "0.19.2"
+version = "0.20.0"
 edition = "2021"
 rust-version = "1.95"
 repository = "https://github.com/lemonfiber-plugins/homepage"
@@ -15,9 +15,9 @@ path = "src/main.rs"
 
 [dependencies]
 async-trait = "0.1"
-lemonfiber-adapter-kit = { git = "https://github.com/lemonfiber/lemonfiber", rev = "97f5d78d2053ab2a0b6fa70024f8069f9a601199" }
-lemonfiber-contract = { git = "https://github.com/lemonfiber/lemonfiber", rev = "97f5d78d2053ab2a0b6fa70024f8069f9a601199" }
-lemonfiber-ports = { git = "https://github.com/lemonfiber/lemonfiber", rev = "97f5d78d2053ab2a0b6fa70024f8069f9a601199" }
+lemonfiber-adapter-kit = { git = "https://github.com/lemonfiber/lemonfiber", rev = "5932992a7ee1dd9a23c1fc56a5581ddc1d3cd61a" }
+lemonfiber-contract = { git = "https://github.com/lemonfiber/lemonfiber", rev = "5932992a7ee1dd9a23c1fc56a5581ddc1d3cd61a" }
+lemonfiber-ports = { git = "https://github.com/lemonfiber/lemonfiber", rev = "5932992a7ee1dd9a23c1fc56a5581ddc1d3cd61a" }
 reqwest = { version = "0.13", default-features = false }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
@@ -31,7 +31,7 @@ toml = "1.1"
 axum = { version = "0.8", default-features = false, features = ["http1", "tokio", "json"] }
 tokio = { version = "1", features = ["test-util"] }
 tower = { version = "0.5", default-features = false, features = ["util"] }
-lemonfiber-plugin = { git = "https://github.com/lemonfiber/lemonfiber", rev = "97f5d78d2053ab2a0b6fa70024f8069f9a601199" }
+lemonfiber-plugin = { git = "https://github.com/lemonfiber/lemonfiber", rev = "5932992a7ee1dd9a23c1fc56a5581ddc1d3cd61a" }
 toml = "1.1"
 
 [lints.rust]
