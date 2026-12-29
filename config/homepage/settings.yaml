@@ -1,8 +1,8 @@
 # Homepage — one page linking everything, with live status.
 #
-# Homepage is published to the LAN. HOMEPAGE_ALLOWED_HOSTS in .env lists the
-# Host headers it will answer for — set it to the addresses the household
-# actually types, e.g. `homepage.local:3000,192.168.1.10:3000`.
+# Homepage is published to the LAN and answers at the addresses lemonfiber hands the
+# household for it. Another one you open it at, such as `home.example.org`, goes in the
+# setting `homepage:allowed-hosts`, with `lemonfiber settings set`.
 
 title: Lemonfiber
 description: The house media stack

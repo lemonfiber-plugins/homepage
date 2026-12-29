@@ -3,7 +3,7 @@ schema_version = 1
 [plugin]
 id          = "homepage"
 name        = "Homepage"
-version     = "0.19.2"
+version     = "0.20.0"
 description = "One page linking everything, with live status"
 without_it  = "Remember a dozen URLs and ports"
 upstream    = "https://github.com/gethomepage/homepage"
@@ -29,8 +29,13 @@ user_mode   = "puid-env"
 replaces    = "homepage"
 
 [service.env]
-HOMEPAGE_ALLOWED_HOSTS = { setting = "homepage:allowed-hosts", default = "localhost:3000" }
-HOMEPAGE_VAR_LAN_HOST  = { setting = "lan-host", default = "localhost" }
+HOMEPAGE_VAR_LAN_HOST = { setting = "lan-host", default = "localhost" }
+
+[service.env.HOMEPAGE_ALLOWED_HOSTS]
+setting     = "homepage:allowed-hosts"
+default     = ""
+reached_at  = true
+description = "Other addresses you open this page at, with a comma between them, such as home.example.org or 192.0.2.7:3000. The ones lemonfiber gives your household already work."
 
 [[service]]
 id            = "homepage-adapter"
