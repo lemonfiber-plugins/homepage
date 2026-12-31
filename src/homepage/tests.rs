@@ -381,3 +381,17 @@ async fn a_check_on_no_host_the_panel_list_names_is_refused_naming_it_before_any
     assert_eq!(directory.file(SERVICES), SHIPPED_SERVICES);
     assert!(directory.file(WRITTEN).is_empty());
 }
+
+#[test]
+fn every_picture_of_the_shipped_page_is_one_homepage_serves() {
+    let pictures: Vec<&str> = SHIPPED_SERVICES
+        .lines()
+        .filter_map(|line| line.trim().strip_prefix("icon: "))
+        .collect();
+
+    assert!(!pictures.is_empty());
+    assert!(
+        pictures.iter().all(|one| one.starts_with("/icons/")),
+        "{pictures:?}"
+    );
+}
