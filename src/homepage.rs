@@ -17,7 +17,7 @@ use std::path::{Path, PathBuf};
 
 use async_trait::async_trait;
 use lemonfiber_adapter_kit::endpoint::Endpoint;
-use lemonfiber_adapter_kit::guarding::own;
+use lemonfiber_adapter_kit::guarding::{sentence, Part};
 use lemonfiber_adapter_kit::shared::{Shared, SharedName, Unshared};
 use lemonfiber_ports::http::{Method, Request};
 use lemonfiber_ports::service::{Failure, Panels, Showing};
@@ -25,18 +25,6 @@ use tokio::sync::Mutex;
 
 use self::building::Built;
 use self::files::{Refused, SERVICES, WIDGETS};
-
-/// `$what` said of `$file`, named where it is one of these, as one fixed sentence.
-macro_rules! of_file {
-    ($file:expr, $what:literal) => {
-        match $file {
-            "services.yaml" => concat!("services.yaml", $what),
-            "widgets.yaml" => concat!("widgets.yaml", $what),
-            "lemonfiber-panels.json" => concat!("lemonfiber-panels.json", $what),
-            _ => concat!("a file in Homepage's directory", $what),
-        }
-    };
-}
 
 /// What a failure names Homepage as.
 pub const SERVICE: &str = "Homepage";
@@ -90,13 +78,14 @@ impl Homepage {
     }
 
     /// What `file` holds, or none where it is not there.
-    async fn read(&self, file: &str) -> Result<Option<String>, Failure> {
+    async fn read(&self, file: &'static str) -> Result<Option<String>, Failure> {
         Shared::at(&self.directory)
             .read(&SharedName::new(file).map_err(unshared)?)
             .await
             .map_err(unshared)?
             .map(|bytes| {
-                String::from_utf8(bytes).map_err(|_| refused(of_file!(file, " is not text")))
+                String::from_utf8(bytes)
+                    .map_err(|_| refused_saying(&[Part::Own(file), Part::Own(" is not text")]))
             })
             .transpose()
     }
@@ -182,10 +171,10 @@ impl Homepage {
     async fn held(&self) -> Result<Panels, Failure> {
         let written = self.written().await?;
         if let Some(file) = self.edited(written.as_ref()).await? {
-            return Err(refused(of_file!(
-                file,
-                " was changed by hand, so what it shows is not lemonfiber's"
-            )));
+            return Err(refused_saying(&[
+                Part::Own(file),
+                Part::Own(" was changed by hand, so what it shows is not lemonfiber's"),
+            ]));
         }
         Ok(written.unwrap_or(Panels {
             groups: Vec::new(),
@@ -213,10 +202,10 @@ impl Showing for Homepage {
         let rendered = files::rendered(panels).map_err(|why| uncarried(&why))?;
         let written = self.written().await?;
         if let Some(file) = self.edited(written.as_ref()).await? {
-            return Err(refused(of_file!(
-                file,
-                " was changed by hand, so it is left as it is"
-            )));
+            return Err(refused_saying(&[
+                Part::Own(file),
+                Part::Own(" was changed by hand, so it is left as it is"),
+            ]));
         }
         let record = serde_json::to_string(panels).unwrap_or_default();
         self.put(WRITTEN, record).await?;
@@ -238,28 +227,37 @@ impl Showing for Homepage {
     }
 }
 
-/// A panel list holding what no file could carry, refused saying what it is and not the
-/// value.
+/// A panel list holding what no file could carry, refused saying what it is, and which one
+/// where that is a name.
 fn uncarried(why: &Refused) -> Failure {
-    refused(match why {
-        Refused::Address(_) => {
-            "an address in the panel list is not http or https, or carries a part its place does not"
+    match why {
+        Refused::Address(_) => refused(
+            "an address in the panel list is not http or https, or carries a part its place does not",
+        ),
+        Refused::Icon(_) => {
+            refused("an icon in the panel list is neither a plain name nor an address")
         }
-        Refused::Icon(_) => "an icon in the panel list is neither a plain name nor an address",
-        Refused::Unreached(_) => {
-            "an entry's check is on a host the panel list does not name, and Homepage's server is let reach only the services on the stack's network"
-        }
-        Refused::Text(_) => {
-            "a label in the panel list holds what Homepage would expand or a character no label carries"
-        }
-    })
+        Refused::Unreached(_) => refused(
+            "an entry's check is on a host the panel list does not name, and Homepage's server is let reach only the services on the stack's network",
+        ),
+        Refused::Text(label) => refused_saying(&[
+            Part::Own("the panel list's label "),
+            Part::Asked(label),
+            Part::Own(" holds what Homepage would expand or a character no label carries"),
+        ]),
+    }
 }
 
-/// A refusal for `why`, a sentence of the adapter's own.
+/// A refusal for `why`, a sentence written into the adapter.
 fn refused(why: &'static str) -> Failure {
+    refused_saying(&[Part::Own(why)])
+}
+
+/// A refusal for the sentence `parts` make together.
+fn refused_saying(parts: &[Part<'_>]) -> Failure {
     Failure::Refused {
         service: SERVICE.to_owned(),
-        detail: own(why),
+        detail: sentence(parts),
     }
 }
 
@@ -271,12 +269,7 @@ fn unshared(why: Unshared) -> Failure {
         Unshared::Failed(..) => Failure::Unavailable {
             service: SERVICE.to_owned(),
         },
-        Unshared::Large(file) => {
-            refused(of_file!(file.as_str(), " is larger than the adapter reads"))
-        }
-        Unshared::Linked(file) | Unshared::Named(file) => {
-            refused(of_file!(file.as_str(), " is a link or not a plain file"))
-        }
+        refusal => refused_saying(&[Part::Unshared(&refusal)]),
     }
 }
 

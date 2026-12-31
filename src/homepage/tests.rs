@@ -2,7 +2,6 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use lemonfiber_adapter_kit::endpoint::Endpoint;
-use lemonfiber_adapter_kit::shared::Unshared;
 use lemonfiber_ports::http::{Http, Request, Response, Unreachable};
 use lemonfiber_ports::service::{Entry, Failure, Group, PageWidget, Panels, Showing};
 
@@ -265,7 +264,7 @@ async fn a_record_that_cannot_be_read_is_refused() {
 }
 
 #[tokio::test]
-async fn a_bad_icon_or_label_is_refused_saying_which_and_not_its_value() {
+async fn a_bad_icon_or_label_is_refused_saying_which() {
     let directory = Directory::shipped("named");
     let homepage = homepage(&directory.0);
     let mut iconned = panels();
@@ -283,7 +282,7 @@ async fn a_bad_icon_or_label_is_refused_saying_which_and_not_its_value() {
 
     for (asked, named) in [
         (iconned, "an icon in the panel list"),
-        (labelled, "a label in the panel list"),
+        (labelled, "HOMEPAGE_VAR_SECRET"),
     ] {
         let refused = homepage.apply(&asked).await;
         assert!(
@@ -394,22 +393,5 @@ fn every_picture_of_the_shipped_page_is_one_homepage_serves() {
     assert!(
         pictures.iter().all(|one| one.starts_with("/icons/")),
         "{pictures:?}"
-    );
-}
-
-#[test]
-fn a_file_that_cannot_be_used_is_named_where_the_adapter_knows_it() {
-    let said = |why| match super::unshared(why) {
-        Failure::Refused { detail, .. } => detail,
-        other => format!("{other:?}"),
-    };
-
-    assert_eq!(
-        said(Unshared::Large(SERVICES.to_owned())),
-        format!("{SERVICES} is larger than the adapter reads")
-    );
-    assert_eq!(
-        said(Unshared::Linked("elsewhere".to_owned())),
-        "a file in Homepage's directory is a link or not a plain file"
     );
 }

@@ -7,11 +7,12 @@
 
 use std::time::Duration;
 
+use lemonfiber_adapter_kit::guarding::Part;
 use lemonfiber_ports::http::{Method, Request};
 use lemonfiber_ports::service::Failure;
 use serde::Deserialize;
 
-use super::{refused, Homepage};
+use super::{refused_saying, Homepage};
 use crate::adapter::ANSWERED_AS;
 
 /// What Homepage answers the hash of its configuration files and its start at.
@@ -90,9 +91,11 @@ impl Homepage {
         tokio::time::timeout(WITHIN, self.rebuilt())
             .await
             .unwrap_or_else(|_| {
-                Err(refused(
-                    "Homepage did not finish building its page again within 8 seconds, so a new browser may be shown another",
-                ))
+                Err(refused_saying(&[
+                    Part::Own("Homepage did not finish building its page again within "),
+                    Part::Number(WITHIN.as_secs()),
+                    Part::Own(" seconds, so a new browser may be shown another"),
+                ]))
             })
     }
 
