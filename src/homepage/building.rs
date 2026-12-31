@@ -31,13 +31,17 @@ pub const AWAY: Duration = Duration::from_secs(1);
 /// short of the fifteen seconds the core gives a call, so what was written is answered.
 pub const WITHIN: Duration = Duration::from_secs(8);
 
+/// What is said where Homepage refuses to build its page.
+const NOT_BUILT: &str =
+    "Homepage did not build its page again, so a new browser may be shown another";
+
 /// The page as this adapter last had it built.
 #[derive(Debug, Default)]
 pub(super) struct Built {
     /// The hash it was built at, or none where this adapter had none built.
     hash: Option<String>,
-    /// Why Homepage last refused to build it, until it builds one.
-    refusal: Option<String>,
+    /// Whether Homepage refused to build it last.
+    refused: bool,
 }
 
 /// What Homepage answers at [`HASH`].
@@ -48,7 +52,8 @@ struct Hashed {
 
 impl Homepage {
     /// Have Homepage build its page again, where what it is built from changed since this
-    /// adapter last had it built. A refusal is written to the log once, until it changes.
+    /// adapter last had it built. That it was refused is written to the log once, until one is
+    /// built.
     ///
     /// # Errors
     ///
@@ -60,18 +65,16 @@ impl Homepage {
             Ok(hash) => {
                 *built = Built {
                     hash: Some(hash),
-                    refusal: None,
+                    refused: false,
                 };
                 Ok(())
             }
-            Err(Failure::Refused { detail, .. }) => {
-                let refusal =
-                    format!("Homepage did not build its page again, so a new browser may be shown another: {detail}");
-                if built.refusal.as_ref() != Some(&refusal) {
-                    eprintln!("homepage-adapter: {refusal}");
+            Err(why @ Failure::Refused { .. }) => {
+                if !built.refused {
+                    eprintln!("homepage-adapter: {NOT_BUILT}");
                 }
-                built.refusal = Some(refusal.clone());
-                Err(refused(&refusal))
+                built.refused = true;
+                Err(self.serving.refused_after(NOT_BUILT, &why))
             }
             Err(why) => Err(why),
         }
@@ -87,10 +90,9 @@ impl Homepage {
         tokio::time::timeout(WITHIN, self.rebuilt())
             .await
             .unwrap_or_else(|_| {
-                Err(refused(&format!(
-                    "Homepage did not finish building its page again within {WITHIN:?}, so a \
-                     new browser may be shown another"
-                )))
+                Err(refused(
+                    "Homepage did not finish building its page again within 8 seconds, so a new browser may be shown another",
+                ))
             })
     }
 

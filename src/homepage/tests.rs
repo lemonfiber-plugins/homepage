@@ -2,6 +2,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use lemonfiber_adapter_kit::endpoint::Endpoint;
+use lemonfiber_adapter_kit::shared::Unshared;
 use lemonfiber_ports::http::{Http, Request, Response, Unreachable};
 use lemonfiber_ports::service::{Entry, Failure, Group, PageWidget, Panels, Showing};
 
@@ -264,7 +265,7 @@ async fn a_record_that_cannot_be_read_is_refused() {
 }
 
 #[tokio::test]
-async fn a_bad_icon_or_label_is_refused_naming_it() {
+async fn a_bad_icon_or_label_is_refused_saying_which_and_not_its_value() {
     let directory = Directory::shipped("named");
     let homepage = homepage(&directory.0);
     let mut iconned = panels();
@@ -281,8 +282,8 @@ async fn a_bad_icon_or_label_is_refused_naming_it() {
     }
 
     for (asked, named) in [
-        (iconned, "javascript:alert(1)"),
-        (labelled, "HOMEPAGE_VAR_SECRET"),
+        (iconned, "an icon in the panel list"),
+        (labelled, "a label in the panel list"),
     ] {
         let refused = homepage.apply(&asked).await;
         assert!(
@@ -361,7 +362,7 @@ async fn a_record_holding_what_no_file_could_carry_is_refused() {
 }
 
 #[tokio::test]
-async fn a_check_on_no_host_the_panel_list_names_is_refused_naming_it_before_anything_is_written() {
+async fn a_check_on_no_host_the_panel_list_names_is_refused_before_anything_is_written() {
     let directory = Directory::shipped("unreached");
     let mut asked = panels();
     if let Some(entry) = asked
@@ -375,7 +376,7 @@ async fn a_check_on_no_host_the_panel_list_names_is_refused_naming_it_before_any
     let refused = homepage(&directory.0).apply(&asked).await;
 
     assert!(
-        matches!(&refused, Err(Failure::Refused { detail, .. }) if detail.contains("169.254.169.254")),
+        matches!(&refused, Err(Failure::Refused { detail, .. }) if detail.contains("on a host the panel list does not name")),
         "{refused:?}"
     );
     assert_eq!(directory.file(SERVICES), SHIPPED_SERVICES);
@@ -393,5 +394,22 @@ fn every_picture_of_the_shipped_page_is_one_homepage_serves() {
     assert!(
         pictures.iter().all(|one| one.starts_with("/icons/")),
         "{pictures:?}"
+    );
+}
+
+#[test]
+fn a_file_that_cannot_be_used_is_named_where_the_adapter_knows_it() {
+    let said = |why| match super::unshared(why) {
+        Failure::Refused { detail, .. } => detail,
+        other => format!("{other:?}"),
+    };
+
+    assert_eq!(
+        said(Unshared::Large(SERVICES.to_owned())),
+        format!("{SERVICES} is larger than the adapter reads")
+    );
+    assert_eq!(
+        said(Unshared::Linked("elsewhere".to_owned())),
+        "a file in Homepage's directory is a link or not a plain file"
     );
 }
