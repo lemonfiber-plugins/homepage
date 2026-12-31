@@ -3,6 +3,7 @@ use std::sync::Arc;
 
 use axum::body::Body;
 use axum::http::{header, Request, StatusCode};
+use lemonfiber_adapter_kit::testing::unborne;
 use lemonfiber_contract::adapter::{about_path, ready_path, About};
 use serde_json::json;
 use tower::ServiceExt as _;
@@ -69,6 +70,17 @@ fn it_says_it_speaks_dashboard_show_for_the_homepage_its_recordings_were_taken_f
     assert_eq!(
         about.releases.first().map(|one| one.digest.as_str()),
         Some(DIGEST)
+    );
+}
+
+#[tokio::test]
+async fn it_answers_every_operation_it_says_it_offers_and_no_other() {
+    let directory = Directory::new("offers");
+    let homepage = Arc::new(Homepage::at(&directory.0, serving(None)));
+
+    assert_eq!(
+        unborne(&kit(a_key(), homepage), &[]).await,
+        Vec::<String>::new()
     );
 }
 

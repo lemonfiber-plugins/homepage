@@ -54,6 +54,12 @@ provides      = ["dashboard.show"]
 shares_config = "/homepage"
 posture       = "confined"
 
+[service.offers."dashboard.show@1"]
+operations = [
+  "apply",
+  "panels",
+]
+
 [[proof]]
 id      = "homepage.healthy"
 service = "homepage"
