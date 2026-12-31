@@ -394,4 +394,10 @@ fn every_picture_of_the_shipped_page_is_one_homepage_serves() {
         pictures.iter().all(|one| one.starts_with("/icons/")),
         "{pictures:?}"
     );
+    for shipped in [
+        SHIPPED_WIDGETS,
+        include_str!("../../config/homepage/settings.yaml"),
+    ] {
+        assert!(!shipped.contains("://"), "{shipped}");
+    }
 }
